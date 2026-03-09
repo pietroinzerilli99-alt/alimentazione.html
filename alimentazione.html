@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioMetric & Diet - Apple Style</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --apple-bg: #f5f5f7;
+            --apple-card: #ffffff;
+            --apple-accent: #0071e3;
+            --apple-text: #1d1d1f;
+            --apple-gray: #86868b;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--apple-bg);
+            color: var(--apple-text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 { font-weight: 600; font-size: 40px; letter-spacing: -0.5px; text-align: center; }
+
+        .card {
+            background: var(--apple-card);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease;
+        }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+        label { display: block; margin-bottom: 8px; font-weight: 500; color: var(--apple-gray); }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #d2d2d7;
+            background: #fff;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            background: var(--apple-accent);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .timer-display {
+            font-size: 48px;
+            font-weight: 700;
+            text-align: center;
+            margin: 20px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .results-box {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .result-item {
+            background: var(--apple-bg);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .result-val { font-size: 20px; font-weight: 700; display: block; }
+
+        canvas { margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Fitness OS</h1>
+
+    <div class="card" id="bioSection">
+        <h3>Profilo Bio & Obiettivi</h3>
+        <div class="grid">
+            <div>
+                <label>Obiettivo</label>
+                <select id="goal">
+                    <option value="lose">Perdere Peso (Definizione)</option>
+                    <option value="maintain">Mantenimento</option>
+                    <option value="gain">Aumento Massa</option>
+                </select>
+            </div>
+            <div>
+                <label>Età</label>
+                <input type="number" id="age" placeholder="es. 25">
+            </div>
+            <div>
+                <label>Peso (kg)</label>
+                <input type="number" id="weight" placeholder="es. 75">
+            </div>
+            <div>
+                <label>Altezza (cm)</label>
+                <input type="number" id="height" placeholder="es. 180">
+            </div>
+            <div>
+                <label>Allenamenti a settimana</label>
+                <input type="number" id="freq" placeholder="es. 4">
+            </div>
+            <div>
+                <label>Tipo di Sport / Intensità</label>
+                <select id="activity">
+                    <option value="1.2">Sedentario (Ufficio)</option>
+                    <option value="1.375">Leggero (Sport 1-3 gg)</option>
+                    <option value="1.55">Moderato (Sport 3-5 gg)</option>
+                    <option value="1.725">Intenso (Sport tutti i gg)</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn" onclick="calculateAll()">Calcola Piano Personalizzato</button>
+
+        <div class="results-box" id="results" style="display:none;">
+            <div class="result-item">
+                <span class="apple-gray">BMR</span>
+                <span class="result-val" id="bmrVal">-</span>
+            </div>
+            <div class="result-item">
+                <span class="apple-gray">TDEE</span>
+                <span class="result-val" id="tdeeVal">-</span>
+            </div>
+            <div class="result-item">
+                <span class="apple-gray">Target Kcal</span>
+                <span class="result-val" id="targetVal">-</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Allenamento Odierno</h3>
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <input type="text" id="exerciseInput" placeholder="Esercizio e Serie (es: Squat 4)">
+            <button class="btn" style="margin:0; width: auto;" onclick="addExercise()">Aggiungi</button>
+        </div>
+        <ul id="exerciseList" style="list-style: none; padding: 0;"></ul>
+    </div>
+
+    <div class="card">
+        <h3>Timer di Recupero</h3>
+        <input type="number" id="timerModifier" placeholder="Modifica secondi (es. 90)" style="margin-bottom: 10px;">
+        <div class="timer-display" id="timerDisplay">00:00</div>
+        <div style="display:flex; gap: 10px;">
+            <button class="btn" style="background:#34c759" onclick="startTimer()">Avvia</button>
+            <button class="btn" style="background:#ff3b30" onclick="resetTimer()">Reset</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <canvas id="progressChart"></canvas>
+    </div>
+</div>
+
+<script>
+// --- LOGICA PERSISTENZA DATI ---
+const inputs = ['age', 'weight', 'height', 'freq', 'activity', 'goal'];
+window.onload = () => {
+    inputs.forEach(id => {
+        const saved = localStorage.getItem(id);
+        if (saved) document.getElementById(id).value = saved;
+    });
+    checkTimerOnLoad();
+    updateExerciseList();
+    if(localStorage.getItem('bmrVal')) calculateAll(); // Ricarica calcoli se esistenti
+};
+
+function saveBioData() {
+    inputs.forEach(id => {
+        localStorage.setItem(id, document.getElementById(id).value);
+    });
+}
+
+// --- CALCOLO METABOLISMO E DIETA ---
+function calculateAll() {
+    saveBioData();
+    const w = parseFloat(document.getElementById('weight').value);
+    const h = parseFloat(document.getElementById('height').value);
+    const a = parseFloat(document.getElementById('age').value);
+    const pal = parseFloat(document.getElementById('activity').value);
+    const goal = document.getElementById('goal').value;
+
+    // Formula Mifflin-St Jeor (Standard per calcolo fine)
+    const bmr = (10 * w) + (6.25 * h) - (5 * a) + 5; 
+    const tdee = bmr * pal;
+    
+    let targetKcal;
+    if(goal === 'lose') targetKcal = tdee - 500;
+    else if(goal === 'gain') targetKcal = tdee + 300;
+    else targetKcal = tdee;
+
+    document.getElementById('bmrVal').innerText = Math.round(bmr) + ' kcal';
+    document.getElementById('tdeeVal').innerText = Math.round(tdee) + ' kcal';
+    document.getElementById('targetVal').innerText = Math.round(targetKcal) + ' kcal';
+    document.getElementById('results').style.display = 'grid';
+
+    localStorage.setItem('bmrVal', bmr); // Per memoria
+}
+
+// --- GESTIONE ALLENAMENTO ---
+function addExercise() {
+    const val = document.getElementById('exerciseInput').value;
+    if(!val) return;
+    let list = JSON.parse(localStorage.getItem('exercises') || '[]');
+    list.push(val);
+    localStorage.setItem('exercises', JSON.stringify(list));
+    document.getElementById('exerciseInput').value = '';
+    updateExerciseList();
+}
+
+function updateExerciseList() {
+    const list = JSON.parse(localStorage.getItem('exercises') || '[]');
+    const container = document.getElementById('exerciseList');
+    container.innerHTML = list.map((ex, i) => `
+        <li style="padding: 12px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between;">
+            ${ex} <span onclick="removeEx(${i})" style="color:red; cursor:pointer;">✕</span>
+        </li>
+    `).join('');
+}
+
+function removeEx(i) {
+    let list = JSON.parse(localStorage.getItem('exercises') || '[]');
+    list.splice(i, 1);
+    localStorage.setItem('exercises', JSON.stringify(list));
+    updateExerciseList();
+}
+
+// --- TIMER PERSISTENTE (BACKGROUND) ---
+let timerInterval;
+function startTimer() {
+    const seconds = parseInt(document.getElementById('timerModifier').value) || 60;
+    const endTime = Date.now() + (seconds * 1000);
+    localStorage.setItem('timerEndTime', endTime);
+    runTimerLogic(endTime);
+}
+
+function runTimerLogic(endTime) {
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        const now = Date.now();
+
+        const diff = Math.max(0, Math.floor((endTime - now) / 1000));
+        
+        const mins = Math.floor(diff / 60).toString().padStart(2, '0');
+        const secs = (diff % 60).toString().padStart(2, '0');
+        document.getElementById('timerDisplay').innerText = `${mins}:${secs}`;
+
+        if (diff <= 0) {
+            clearInterval(timerInterval);
+            document.getElementById('timerDisplay').innerText = "00:00";
+            localStorage.removeItem('timerEndTime');
+        }
+    }, 1000);
+}
+
+function checkTimerOnLoad() {
+    const endTime = localStorage.getItem('timerEndTime');
+    if (endTime) {
+        if (Date.now() < endTime) runTimerLogic(parseInt(endTime));
+    }
+}
+
+function resetTimer() {
+    clearInterval(timerInterval);
+    localStorage.removeItem('timerEndTime');
+    document.getElementById('timerDisplay').innerText = "00:00";
+}
+
+// --- GRAFICO (PLACEHOLDER PROGRESSI) ---
+const ctx = document.getElementById('progressChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: ['Sett 1', 'Sett 4', 'Sett 8', 'Sett 12', 'Sett 16'],
+        datasets: [{
+            label: 'Progresso Peso Stimato',
+            data: [75, 74, 72.5, 71, 70],
+            borderColor: '#0071e3',
+            tension: 0.4,
+            fill: true,
+            backgroundColor: 'rgba(0, 113, 227, 0.1)'
+        }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+});
+</script>
+
+</body>
+</html>
