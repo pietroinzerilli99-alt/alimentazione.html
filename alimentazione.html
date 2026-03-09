@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BioMetric & Diet - Apple Style</title>
+    <title>BioMetric Pro - Apple Edition</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
@@ -19,297 +19,286 @@
             background-color: var(--apple-bg);
             color: var(--apple-text);
             margin: 0;
+            padding: 20px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 40px 20px;
         }
 
-        .container {
-            max-width: 900px;
-            width: 100%;
+        .container { max-width: 800px; width: 100%; }
+
+        /* Haki Animation Style */
+        @keyframes haki-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.7); transform: scale(1); }
+            50% { box-shadow: 0 0 30px 10px rgba(128, 0, 128, 0.5); transform: scale(1.02); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); transform: scale(1); }
         }
 
-        h1 { font-weight: 600; font-size: 40px; letter-spacing: -0.5px; text-align: center; }
+        .haki-active { animation: haki-pulse 0.6s ease-out; border: 2px solid purple !important; }
 
         .card {
             background: var(--apple-card);
-            border-radius: 20px;
-            padding: 30px;
-            margin-bottom: 25px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-            transition: transform 0.3s ease;
+            border-radius: 18px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            border: 1px solid rgba(0,0,0,0.05);
         }
 
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-
-        label { display: block; margin-bottom: 8px; font-weight: 500; color: var(--apple-gray); }
-
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; color: var(--apple-gray); margin-bottom: 6px; margin-left: 4px; }
+        
         input, select {
             width: 100%;
-            padding: 12px;
+            padding: 14px;
             border-radius: 12px;
             border: 1px solid #d2d2d7;
-            background: #fff;
             font-size: 16px;
-            box-sizing: border-box;
+            background: #fff;
+            outline: none;
+            transition: all 0.2s;
         }
+
+        input:focus { border-color: var(--apple-accent); }
 
         .btn {
             background: var(--apple-accent);
             color: white;
             border: none;
-            padding: 15px 30px;
-            border-radius: 25px;
-            font-size: 16px;
+            padding: 16px;
+            border-radius: 14px;
             font-weight: 600;
             cursor: pointer;
-            margin-top: 20px;
             width: 100%;
         }
 
-        .timer-display {
-            font-size: 48px;
-            font-weight: 700;
-            text-align: center;
-            margin: 20px 0;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .results-box {
+        .results-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
             margin-top: 20px;
         }
 
-        .result-item {
-            background: var(--apple-bg);
+        .res-box {
+            background: #fbfbfd;
             padding: 15px;
-            border-radius: 15px;
+            border-radius: 12px;
             text-align: center;
+            border: 1px solid #f0f0f2;
         }
 
-        .result-val { font-size: 20px; font-weight: 700; display: block; }
+        .res-box span { display: block; font-size: 12px; color: var(--apple-gray); }
+        .res-box b { font-size: 18px; color: var(--apple-text); }
 
-        canvas { margin-top: 20px; }
+        .timer-display { font-size: 50px; font-weight: 700; text-align: center; margin: 15px 0; letter-spacing: -2px; }
+        
+        ul { list-style: none; padding: 0; }
+        li { padding: 12px; background: #fbfbfd; border-radius: 8px; margin-bottom: 5px; display: flex; justify-content: space-between; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Fitness OS</h1>
+    <h1 style="text-align: center; font-size: 32px; margin-bottom: 30px;">Bio Analytics</h1>
 
-    <div class="card" id="bioSection">
-        <h3>Profilo Bio & Obiettivi</h3>
-        <div class="grid">
-            <div>
+    <div class="card" id="mainCard" onclick="playHakiEffect()">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div class="input-group">
                 <label>Obiettivo</label>
-                <select id="goal">
-                    <option value="lose">Perdere Peso (Definizione)</option>
+                <select id="goal" onchange="calculate()">
+                    <option value="lose">Definizione</option>
                     <option value="maintain">Mantenimento</option>
-                    <option value="gain">Aumento Massa</option>
+                    <option value="gain">Massa</option>
                 </select>
             </div>
-            <div>
-                <label>Età</label>
-                <input type="number" id="age" placeholder="es. 25">
-            </div>
-            <div>
+            <div class="input-group">
                 <label>Peso (kg)</label>
-                <input type="number" id="weight" placeholder="es. 75">
+                <input type="number" id="weight" oninput="calculate()" placeholder="70">
             </div>
-            <div>
+            <div class="input-group">
                 <label>Altezza (cm)</label>
-                <input type="number" id="height" placeholder="es. 180">
+                <input type="number" id="height" oninput="calculate()" placeholder="175">
             </div>
-            <div>
-                <label>Allenamenti a settimana</label>
-                <input type="number" id="freq" placeholder="es. 4">
-            </div>
-            <div>
-                <label>Tipo di Sport / Intensità</label>
-                <select id="activity">
-                    <option value="1.2">Sedentario (Ufficio)</option>
-                    <option value="1.375">Leggero (Sport 1-3 gg)</option>
-                    <option value="1.55">Moderato (Sport 3-5 gg)</option>
-                    <option value="1.725">Intenso (Sport tutti i gg)</option>
-                </select>
+            <div class="input-group">
+                <label>Età</label>
+                <input type="number" id="age" oninput="calculate()" placeholder="25">
             </div>
         </div>
-        <button class="btn" onclick="calculateAll()">Calcola Piano Personalizzato</button>
 
-        <div class="results-box" id="results" style="display:none;">
-            <div class="result-item">
-                <span class="apple-gray">BMR</span>
-                <span class="result-val" id="bmrVal">-</span>
-            </div>
-            <div class="result-item">
-                <span class="apple-gray">TDEE</span>
-                <span class="result-val" id="tdeeVal">-</span>
-            </div>
-            <div class="result-item">
-                <span class="apple-gray">Target Kcal</span>
-                <span class="result-val" id="targetVal">-</span>
-            </div>
+        <div class="results-grid">
+            <div class="res-box"><span>BMR</span><b id="bmr">-</b></div>
+            <div class="res-box"><span>TDEE</span><b id="tdee">-</b></div>
+            <div class="res-box" style="background: #eef7ff;"><span>Kcal Target</span><b id="target">-</b></div>
+        </div>
+
+        <div class="results-grid" style="border-top: 1px solid #eee; padding-top: 15px;">
+            <div class="res-box"><span>Prot (g)</span><b id="prot">-</b></div>
+            <div class="res-box"><span>Grassi (g)</span><b id="fats">-</b></div>
+            <div class="res-box"><span>Carbo (g)</span><b id="carbs">-</b></div>
         </div>
     </div>
 
     <div class="card">
-        <h3>Allenamento Odierno</h3>
-        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <input type="text" id="exerciseInput" placeholder="Esercizio e Serie (es: Squat 4)">
-            <button class="btn" style="margin:0; width: auto;" onclick="addExercise()">Aggiungi</button>
+        <label>Aggiungi Esercizio (Nome e Serie)</label>
+        <div style="display:flex; gap: 8px;">
+            <input type="text" id="exInput" placeholder="Panca Piana 4">
+            <button class="btn" style="width: auto;" onclick="addEx()">+</button>
         </div>
-        <ul id="exerciseList" style="list-style: none; padding: 0;"></ul>
+        <ul id="exList"></ul>
     </div>
 
     <div class="card">
-        <h3>Timer di Recupero</h3>
-        <input type="number" id="timerModifier" placeholder="Modifica secondi (es. 90)" style="margin-bottom: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label>Timer Recupero (sec)</label>
+            <input type="number" id="timerMod" value="90" style="width: 80px; padding: 5px;">
+        </div>
         <div class="timer-display" id="timerDisplay">00:00</div>
         <div style="display:flex; gap: 10px;">
-            <button class="btn" style="background:#34c759" onclick="startTimer()">Avvia</button>
-            <button class="btn" style="background:#ff3b30" onclick="resetTimer()">Reset</button>
+            <button class="btn" onclick="startTimer()">AVVIA</button>
+            <button class="btn" style="background:#ff3b30" onclick="resetTimer()">RESET</button>
         </div>
     </div>
 
     <div class="card">
-        <canvas id="progressChart"></canvas>
+        <canvas id="chart16"></canvas>
     </div>
 </div>
 
 <script>
-// --- LOGICA PERSISTENZA DATI ---
-const inputs = ['age', 'weight', 'height', 'freq', 'activity', 'goal'];
-window.onload = () => {
-    inputs.forEach(id => {
-        const saved = localStorage.getItem(id);
-        if (saved) document.getElementById(id).value = saved;
-    });
-    checkTimerOnLoad();
-    updateExerciseList();
-    if(localStorage.getItem('bmrVal')) calculateAll(); // Ricarica calcoli se esistenti
-};
-
-function saveBioData() {
-    inputs.forEach(id => {
-        localStorage.setItem(id, document.getElementById(id).value);
-    });
-}
-
-// --- CALCOLO METABOLISMO E DIETA ---
-function calculateAll() {
-    saveBioData();
-    const w = parseFloat(document.getElementById('weight').value);
-    const h = parseFloat(document.getElementById('height').value);
-    const a = parseFloat(document.getElementById('age').value);
-    const pal = parseFloat(document.getElementById('activity').value);
-    const goal = document.getElementById('goal').value;
-
-    // Formula Mifflin-St Jeor (Standard per calcolo fine)
-    const bmr = (10 * w) + (6.25 * h) - (5 * a) + 5; 
-    const tdee = bmr * pal;
+    // --- PERSISTENZA ---
+    const fields = ['weight', 'height', 'age', 'goal', 'timerMod'];
     
-    let targetKcal;
-    if(goal === 'lose') targetKcal = tdee - 500;
-    else if(goal === 'gain') targetKcal = tdee + 300;
-    else targetKcal = tdee;
+    window.onload = () => {
+        fields.forEach(f => {
+            const val = localStorage.getItem(f);
+            if(val) document.getElementById(f).value = val;
+        });
+        loadEx();
+        checkRunningTimer();
+        calculate();
+        initChart();
+    };
 
-    document.getElementById('bmrVal').innerText = Math.round(bmr) + ' kcal';
-    document.getElementById('tdeeVal').innerText = Math.round(tdee) + ' kcal';
-    document.getElementById('targetVal').innerText = Math.round(targetKcal) + ' kcal';
-    document.getElementById('results').style.display = 'grid';
+    function calculate() {
+        const w = parseFloat(document.getElementById('weight').value) || 0;
+        const h = parseFloat(document.getElementById('height').value) || 0;
+        const a = parseFloat(document.getElementById('age').value) || 0;
+        const g = document.getElementById('goal').value;
 
-    localStorage.setItem('bmrVal', bmr); // Per memoria
-}
+        fields.forEach(f => localStorage.setItem(f, document.getElementById(f).value));
 
-// --- GESTIONE ALLENAMENTO ---
-function addExercise() {
-    const val = document.getElementById('exerciseInput').value;
-    if(!val) return;
-    let list = JSON.parse(localStorage.getItem('exercises') || '[]');
-    list.push(val);
-    localStorage.setItem('exercises', JSON.stringify(list));
-    document.getElementById('exerciseInput').value = '';
-    updateExerciseList();
-}
+        if(w > 0 && h > 0 && a > 0) {
+            // Mifflin-St Jeor neutrale
+            const bmr = (10 * w) + (6.25 * h) - (5 * a) + 5;
+            const tdee = bmr * 1.5; // Moltiplicatore attività media
+            let target = g === 'lose' ? tdee - 500 : (g === 'gain' ? tdee + 300 : tdee);
 
-function updateExerciseList() {
-    const list = JSON.parse(localStorage.getItem('exercises') || '[]');
-    const container = document.getElementById('exerciseList');
-    container.innerHTML = list.map((ex, i) => `
-        <li style="padding: 12px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between;">
-            ${ex} <span onclick="removeEx(${i})" style="color:red; cursor:pointer;">✕</span>
-        </li>
-    `).join('');
-}
+            document.getElementById('bmr').innerText = Math.round(bmr);
+            document.getElementById('tdee').innerText = Math.round(tdee);
+            document.getElementById('target').innerText = Math.round(target);
 
-function removeEx(i) {
-    let list = JSON.parse(localStorage.getItem('exercises') || '[]');
-    list.splice(i, 1);
-    localStorage.setItem('exercises', JSON.stringify(list));
-    updateExerciseList();
-}
+            // Macro
+            const p = w * 2;
+            const f = w * 0.8;
+            const c = (target - (p * 4) - (f * 9)) / 4;
 
-// --- TIMER PERSISTENTE (BACKGROUND) ---
-let timerInterval;
-function startTimer() {
-    const seconds = parseInt(document.getElementById('timerModifier').value) || 60;
-    const endTime = Date.now() + (seconds * 1000);
-    localStorage.setItem('timerEndTime', endTime);
-    runTimerLogic(endTime);
-}
-
-function runTimerLogic(endTime) {
-    clearInterval(timerInterval);
-    timerInterval = setInterval(() => {
-        const now = Date.now();
-
-        const diff = Math.max(0, Math.floor((endTime - now) / 1000));
-        
-        const mins = Math.floor(diff / 60).toString().padStart(2, '0');
-        const secs = (diff % 60).toString().padStart(2, '0');
-        document.getElementById('timerDisplay').innerText = `${mins}:${secs}`;
-
-        if (diff <= 0) {
-            clearInterval(timerInterval);
-            document.getElementById('timerDisplay').innerText = "00:00";
-            localStorage.removeItem('timerEndTime');
+            document.getElementById('prot').innerText = Math.round(p);
+            document.getElementById('fats').innerText = Math.round(f);
+            document.getElementById('carbs').innerText = Math.max(0, Math.round(c));
         }
-    }, 1000);
-}
-
-function checkTimerOnLoad() {
-    const endTime = localStorage.getItem('timerEndTime');
-    if (endTime) {
-        if (Date.now() < endTime) runTimerLogic(parseInt(endTime));
     }
-}
 
-function resetTimer() {
-    clearInterval(timerInterval);
-    localStorage.removeItem('timerEndTime');
-    document.getElementById('timerDisplay').innerText = "00:00";
-}
+    // --- HAKI ANIMATION ---
+    function playHakiEffect() {
+        const card = document.getElementById('mainCard');
+        card.classList.remove('haki-active');
+        void card.offsetWidth; // Trigger reflow
+        card.classList.add('haki-active');
+    }
 
-// --- GRAFICO (PLACEHOLDER PROGRESSI) ---
-const ctx = document.getElementById('progressChart').getContext('2d');
-new Chart(ctx, {
-    type: 'line',
-    data: {
-        labels: ['Sett 1', 'Sett 4', 'Sett 8', 'Sett 12', 'Sett 16'],
-        datasets: [{
-            label: 'Progresso Peso Stimato',
-            data: [75, 74, 72.5, 71, 70],
-            borderColor: '#0071e3',
-            tension: 0.4,
-            fill: true,
-            backgroundColor: 'rgba(0, 113, 227, 0.1)'
-        }]
-    },
-    options: { responsive: true, plugins: { legend: { display: false } } }
-});
+    // --- TIMER PERSISTENTE ---
+    let interval;
+    function startTimer() {
+        const sec = parseInt(document.getElementById('timerMod').value);
+        const end = Date.now() + (sec * 1000);
+        localStorage.setItem('timerEnd', end);
+        runTimer(end);
+    }
+
+    function runTimer(end) {
+        clearInterval(interval);
+        interval = setInterval(() => {
+            const diff = Math.max(0, Math.floor((end - Date.now()) / 1000));
+            const m = Math.floor(diff / 60).toString().padStart(2, '0');
+            const s = (diff % 60).toString().padStart(2, '0');
+            document.getElementById('timerDisplay').innerText = `${m}:${s}`;
+            if(diff <= 0) {
+                clearInterval(interval);
+                localStorage.removeItem('timerEnd');
+            }
+        }, 1000);
+    }
+
+    function checkRunningTimer() {
+        const end = localStorage.getItem('timerEnd');
+        if(end && parseInt(end) > Date.now()) runTimer(parseInt(end));
+    }
+
+    function resetTimer() {
+        clearInterval(interval);
+        localStorage.removeItem('timerEnd');
+        document.getElementById('timerDisplay').innerText = "00:00";
+    }
+
+    // --- ESERCIZI ---
+    function addEx() {
+        const input = document.getElementById('exInput');
+        if(!input.value) return;
+        let items = JSON.parse(localStorage.getItem('exs') || '[]');
+        items.push(input.value);
+        localStorage.setItem('exs', JSON.stringify(items));
+        input.value = '';
+        loadEx();
+    }
+
+    function loadEx() {
+        const items = JSON.parse(localStorage.getItem('exs') || '[]');
+        document.getElementById('exList').innerHTML = items.map((t, i) => 
+            `<li>${t} <b onclick="removeEx(${i})" style="color:red; cursor:pointer">✕</b></li>`
+        ).join('');
+    }
+
+    function removeEx(i) {
+        let items = JSON.parse(localStorage.getItem('exs') || '[]');
+        items.splice(i, 1);
+        localStorage.setItem('exs', JSON.stringify(items));
+        loadEx();
+    }
+
+    // --- CHART 16 WEEKS ---
+    function initChart() {
+        const ctx = document.getElementById('chart16').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 16}, (_, i) => `S${i+1}`),
+                datasets: [{
+                    label: 'Peso Stimato (16 Settimane)',
+                    data: [75, 74.5, 74, 73.2, 72.8, 72.1, 71.5, 71, 70.5, 70, 69.5, 69, 68.5, 68, 67.5, 67],
+                    borderColor: '#0071e3',
+                    borderWidth: 3,
+                    pointRadius: 0,
+                    tension: 0.3,
+                    fill: true,
+                    backgroundColor: 'rgba(0, 113, 227, 0.05)'
+                }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: false } }
+            }
+        });
+    }
 </script>
 
 </body>
